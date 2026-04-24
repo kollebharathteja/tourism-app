@@ -1,220 +1,134 @@
 import { useState } from "react";
-
-import {
-  useMutation,
-  useQuery,
-} from "convex/react";
-
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api.js";
 
-function App() {
+export default function App() {
+  const generateUploadUrl = useMutation(api.places.generateUploadUrl);
+  const addPlace = useMutation(api.places.addPlace);
+  const places = useQuery(api.places.getPlaces);
 
-  const generateUploadUrl =
-    useMutation(
-      api.places.generateUploadUrl
-    );
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [image, setImage] = useState(null);
 
-  const addPlace =
-    useMutation(
-      api.places.addPlace
-    );
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  const places =
-    useQuery(
-      api.places.getPlaces
-    );
+    if (!image) {
+      alert("Select image");
+      return;
+    }
 
-  const [name, setName] =
-    useState("");
+    try {
+      const uploadUrl = await generateUploadUrl();
 
-  const [
-    description,
-    setDescription
-  ] = useState("");
+      const result = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": image.type,
+        },
+        body: image,
+      });
 
-  const [image, setImage] =
-    useState(null);
+      const { storageId } = await result.json();
 
-  const handleSubmit =
-    async (e) => {
-
-      e.preventDefault();
-
-      if (!image) {
-        alert("Select image");
-        return;
-      }
-
-      // Generate upload URL
-      const uploadUrl =
-        await generateUploadUrl();
-
-      // Upload image
-      const result =
-        await fetch(uploadUrl, {
-          method: "POST",
-
-          headers: {
-            "Content-Type":
-              image.type,
-          },
-
-          body: image,
-        });
-
-      // Get storage ID
-      const { storageId } =
-        await result.json();
-
-      // Save to database
       await addPlace({
         name,
         description,
         storageId,
       });
 
-      alert(
-        "Uploaded Successfully"
-      );
+      alert("Uploaded Successfully");
 
-      // Reset form
       setName("");
       setDescription("");
       setImage(null);
-    };
+    } catch (err) {
+      console.error(err);
+      alert("Upload failed");
+    }
+  };
 
   return (
-    <div
-      style={{
-        padding: "20px",
-        fontFamily: "Arial",
-      }}
-    >
+    <div className="min-h-screen bg-gray-100 p-6">
 
-      <h1>
+      {/* HEADER */}
+      <h1 className="text-4xl font-bold mb-6 text-center">
         Madanapalle Tourism
       </h1>
 
-      <form
-        onSubmit={handleSubmit}
-      >
+      {/* FORM */}
+      <div className="max-w-xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8">
 
-        <input
-          type="text"
-          placeholder="Place Name"
-          value={name}
-          onChange={(e) =>
-            setName(
-              e.target.value
-            )
-          }
-          style={{
-            padding: "10px",
-            width: "300px",
-          }}
-        />
+        <form onSubmit={handleSubmit}>
 
-        <br />
-        <br />
+          <input
+            type="text"
+            placeholder="Place Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="border p-2 w-full mb-3 rounded"
+          />
 
-        <textarea
-          placeholder="Description"
-          value={description}
-          onChange={(e) =>
-            setDescription(
-              e.target.value
-            )
-          }
-          style={{
-            padding: "10px",
-            width: "300px",
-            height: "100px",
-          }}
-        />
+          <textarea
+            placeholder="Description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="border p-2 w-full mb-3 rounded h-32"
+          />
 
-        <br />
-        <br />
+          <input
+            type="file"
+            onChange={(e) => setImage(e.target.files[0])}
+            className="mb-3"
+          />
 
-        <input
-          type="file"
-          onChange={(e) =>
-            setImage(
-              e.target.files[0]
-            )
-          }
-        />
+          <button
+            type="submit"
+            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded w-full"
+          >
+            Upload Place
+          </button>
 
-        <br />
-        <br />
+        </form>
+      </div>
 
-        <button
-          type="submit"
-          style={{
-            padding:
-              "10px 20px",
-          }}
-        >
-          Upload Place
-        </button>
-
-      </form>
-
-      <hr />
-
-      <h2>
+      {/* PLACES */}
+      <h2 className="text-2xl font-bold mb-4 text-center">
         Tourist Places
       </h2>
 
-      {
+      <div className="grid md:grid-cols-3 gap-6">
 
-        places?.map(
-          (place) => (
+        {places?.map((place) => (
+          <div
+            key={place._id}
+            className="bg-white rounded-xl shadow-md overflow-hidden"
+          >
 
-            <div
-              key={place._id}
-              style={{
-                marginBottom:
-                  "30px",
-              }}
-            >
+            {place.imageUrl && (
+              <img
+                src={place.imageUrl}
+                alt={place.name}
+                className="h-48 w-full object-cover"
+              />
+            )}
 
-              <h3>
+            <div className="p-4">
+              <h3 className="text-xl font-semibold">
                 {place.name}
               </h3>
 
-              <p>
-                {
-                  place.description
-                }
+              <p className="text-gray-600 mt-2">
+                {place.description}
               </p>
-
-              {
-
-                place.imageUrl && (
-
-                  <img
-                    src={
-                      place.imageUrl
-                    }
-                    alt={
-                      place.name
-                    }
-                    width="300"
-                  />
-
-                )
-
-              }
-
             </div>
 
-          )
-        )
+          </div>
+        ))}
 
-      }
+      </div>
 
     </div>
   );
 }
-
-export default App;
