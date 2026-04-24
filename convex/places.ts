@@ -1,88 +1,39 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
-/**
- * 🔐 Check if current user is admin
- */
-async function requireAdmin(ctx: any) {
-  const identity = await ctx.auth.getUserIdentity();
+// Generate upload URL
+export const generateUploadUrl = mutation(async (ctx) => {
+  return await ctx.storage.generateUploadUrl();
+});
 
-  if (!identity) {
-    throw new Error("Not logged in");
-  }
-
-  const user = await ctx.db
-    .query("users")
-    .filter((q: any) => q.eq(q.field("email"), identity.email))
-    .first();
-
-  if (!user || user.role !== "admin") {
-    throw new Error("Access denied");
-  }
-}
-
-/**
- * ➕ Add Place (Admin Only)
- */
+// Add place
 export const addPlace = mutation({
   args: {
     name: v.string(),
     description: v.string(),
-    image: v.optional(v.string()),
+    storageId: v.id("_storage"),
   },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
 
-    await ctx.db.insert("places", {
+  handler: async (ctx, args) => {
+
+    // Get image URL from storage
+    const imageUrl = await ctx.storage.getUrl(args.storageId);
+
+    // Save in database
+    return await ctx.db.insert("places", {
       name: args.name,
       description: args.description,
-      image: args.image || "",
-      createdAt: Date.now(),
+      imageStorageId: args.storageId,
+      imageUrl: imageUrl || "",
     });
   },
 });
 
-/**
- * 📋 Get All Places (Public)
- */
+// Get all places
 export const getPlaces = query({
   args: {},
+
   handler: async (ctx) => {
-    return await ctx.db.query("places").order("desc").collect();
-  },
-});
-
-/**
- * ❌ Delete Place (Admin Only)
- */
-export const deletePlace = mutation({
-  args: {
-    id: v.id("places"),
-  },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-
-    await ctx.db.delete(args.id);
-  },
-});
-
-/**
- * ✏️ Update Place (Admin Only)
- */
-export const updatePlace = mutation({
-  args: {
-    id: v.id("places"),
-    name: v.string(),
-    description: v.string(),
-    image: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-
-    await ctx.db.patch(args.id, {
-      name: args.name,
-      description: args.description,
-      image: args.image || "",
-    });
+    return await ctx.db.query("places").collect();
   },
 });

@@ -3,6 +3,36 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api.js";
 
 export default function App() {
+
+  // ---------------- LOGIN ----------------
+
+  const loginUser = useMutation(api.users.loginUser);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const handleLogin = async () => {
+    try {
+      const res = await loginUser({
+        email,
+        password,
+      });
+
+      if (res.role === "admin") {
+        setIsAdmin(true);
+        alert("Admin Login Successful");
+      } else {
+        alert("Not an admin");
+      }
+
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // ---------------- PLACES ----------------
+
   const generateUploadUrl = useMutation(api.places.generateUploadUrl);
   const addPlace = useMutation(api.places.addPlace);
   const places = useQuery(api.places.getPlaces);
@@ -20,6 +50,7 @@ export default function App() {
     }
 
     try {
+
       const uploadUrl = await generateUploadUrl();
 
       const result = await fetch(uploadUrl, {
@@ -43,6 +74,7 @@ export default function App() {
       setName("");
       setDescription("");
       setImage(null);
+
     } catch (err) {
       console.error(err);
       alert("Upload failed");
@@ -52,48 +84,93 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-100 p-6">
 
-      {/* HEADER */}
+      {/* TITLE */}
+
       <h1 className="text-4xl font-bold mb-6 text-center">
         Madanapalle Tourism
       </h1>
 
-      {/* FORM */}
-      <div className="max-w-xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8">
+      {/* LOGIN SECTION */}
 
-        <form onSubmit={handleSubmit}>
+      {!isAdmin && (
+        <div className="max-w-md mx-auto bg-white p-6 rounded-xl shadow-md mb-8">
+
+          <h2 className="text-2xl font-bold mb-4 text-center">
+            Admin Login
+          </h2>
 
           <input
-            type="text"
-            placeholder="Place Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            type="email"
+            placeholder="Enter Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="border p-2 w-full mb-3 rounded"
           />
 
-          <textarea
-            placeholder="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="border p-2 w-full mb-3 rounded h-32"
-          />
-
           <input
-            type="file"
-            onChange={(e) => setImage(e.target.files[0])}
-            className="mb-3"
+            type="password"
+            placeholder="Enter Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="border p-2 w-full mb-3 rounded"
           />
 
           <button
-            type="submit"
-            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded w-full"
+            onClick={handleLogin}
+            className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded w-full"
           >
-            Upload Place
+            Login
           </button>
 
-        </form>
-      </div>
+        </div>
+      )}
+
+      {/* ADMIN PANEL */}
+
+      {isAdmin && (
+        <div className="max-w-xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8">
+
+          <h2 className="text-2xl font-bold mb-4 text-center">
+            Upload Tourist Place
+          </h2>
+
+          <form onSubmit={handleSubmit}>
+
+            <input
+              type="text"
+              placeholder="Place Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="border p-2 w-full mb-3 rounded"
+            />
+
+            <textarea
+              placeholder="Description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="border p-2 w-full mb-3 rounded h-32"
+            />
+
+            <input
+              type="file"
+              onChange={(e) => setImage(e.target.files[0])}
+              className="mb-3"
+            />
+
+            <button
+              type="submit"
+              className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded w-full"
+            >
+              Upload Place
+            </button>
+
+          </form>
+
+        </div>
+      )}
 
       {/* PLACES */}
+
       <h2 className="text-2xl font-bold mb-4 text-center">
         Tourist Places
       </h2>
@@ -115,6 +192,7 @@ export default function App() {
             )}
 
             <div className="p-4">
+
               <h3 className="text-xl font-semibold">
                 {place.name}
               </h3>
@@ -122,6 +200,7 @@ export default function App() {
               <p className="text-gray-600 mt-2">
                 {place.description}
               </p>
+
             </div>
 
           </div>
